@@ -1,9 +1,9 @@
 # Arma Reforger Mission Development Guide
 ## Practical mission-maker handbook for Reforger 1.7
 
-**Status:** Draft v0.4 repository version  
-**Date:** 2026-05-30  
-**Target:** Arma Reforger 1.7.0.41 / Partisan Update  
+**Status:** Draft v0.5 repository version  
+**Date:** 2026-07-02  
+**Target:** Arma Reforger 1.7.0.54  
 **Purpose:** A dense working reference for creating, configuring, testing, publishing, and running Arma Reforger missions without having to jump between sparse wiki pages, old videos, forum posts, Discord-style tribal knowledge, and Workbench guesswork.
 
 This guide is not a verbatim copy of the Bohemia wiki. It is a practical synthesis of official documentation, official release notes, public tutorial videos, transcript-accessible video content, forum clarifications, and common Workbench workflow knowledge. Where a field name or UI location is version-sensitive, verify it in the current 1.7 Workbench before treating it as final.
@@ -38,7 +38,7 @@ The 1.7 Partisan Update matters for mission makers because it changes both playa
 - Bohemia states that 1.7 shipped to address many crashes introduced in 1.6 and that further patches will continue to refine/fix features.
 - Mission makers should re-test published scenarios after 1.7, especially if they depend on Conflict, FIA, vehicles, deployables, persistence-adjacent systems, or custom scripts.
 
-Sources: [Arma Reforger 1.7 Partisan Update](https://reforger.armaplatform.com/news/partisan-update), [1.7.0.41 changelog](https://reforger.armaplatform.com/news/changelog-may-28-2026).
+Sources: [Arma Reforger 1.7 Partisan Update](https://reforger.armaplatform.com/news/partisan-update), [1.7.0.41 changelog](https://reforger.armaplatform.com/news/changelog-may-28-2026), [1.7.0.49 changelog](https://reforger.armaplatform.com/news/update-june-9-2026), [1.7.0.54 changelog](https://reforger.armaplatform.com/news/update-june-24-2026).
 
 ### Gameplay/system changes that affect scenarios
 
@@ -47,6 +47,41 @@ Sources: [Arma Reforger 1.7 Partisan Update](https://reforger.armaplatform.com/n
 - Conflict mission headers can configure FIA slot availability and toggles such as random spawnpoints/caches and base spawning behavior.
 - Vehicle simulation and interaction behavior changed; missions that rely on vehicle timing, transport logistics, convoy movement, or vehicle objectives should be replay-tested.
 - Bush slowdown, strafing inertia, reconnect queue, destructible razor wire, and deployable behavior can change how older mission plans play.
+
+### 1.7.0.49 — Base contesting and capturing changes
+
+1.7.0.49 introduced a new **Contested** state for base capturing, which directly affects Conflict and any capture-point game mode.
+
+**How it works:**
+- Capturing still requires more friendly characters in the zone than opposing factions.
+- If defenders are outnumbered but a capture is not possible (FIA presence, equal numbers, no radio connection), the base enters a **Contested** state instead of being captured.
+- While contested, defenders **cannot spawn** on that base.
+- Contested bases show a soft red glow on the map, giving defenders information about backline sabotage.
+- FIA cannot capture bases at all — they can only contest them.
+
+**Mission maker implications:**
+- Conflict missions relying on defender spawn pressure need re-testing. The contested state changes how backline raids play out.
+- FIA behavior in Conflict is now more nuanced: they can harass and contest but not capture, which affects how you design FIA objectives and base defense loops.
+- The radio connection requirement for capturing means radio relay placement matters more in custom Conflict setups.
+
+### 1.7.0.49 — Other mission-relevant changes
+
+- **Renegade faction rework:** Renegade players are now forced into solo groups to prevent nametag/communication issues. Renegade faction friendliness replication was also fixed.
+- **Supply drop restriction:** Players can no longer drop supplies on the ground from containers controlled by the enemy faction (does not apply to harbors and preplaced caches).
+- **Compositions now change faction** when a base is captured (fixed bug).
+- **Spawn protection:** Players can no longer spawn inside geometry.
+- **Vehicle sim:** Wheel friction adjustments, lower center of mass on BRDM-2/S105/S1203 to reduce rollovers, minimum speed increased for gear direction shifting.
+- **Modding:** Base capture query changed from query system to tag system for performance — a method was removed. If you have custom capture scripts, check for `SCR_BaseCaptureQuery` API changes.
+
+### 1.7.0.54 — Stability and FIA fixes
+
+- **FIA group glitch fixed:** Players were sometimes unable to join the FIA faction — this is now resolved.
+- **FIA vehicle duplication fixed:** FIA had all their vehicles duplicated in vehicle depots.
+- **FIA flashlight attachment fixed:** The flashlight was not properly attached to the jacket.
+- **Vehicle wheel slipping fixed:** Wheels were slipping too much along the longitudinal direction, and vehicles would stop on slopes without brakes.
+- **AI performance:** Fixed possible excessive activation of AI characters related to the distance observer system.
+- **LogStats AI count fix:** `-logStats` was reporting the wrong active AI count — now accurate for server monitoring.
+- **Modding API change:** Signatures changed for `m_OnInputOpen` and `m_OnControllerChanged` on `SCR_RadialMenuController`. If you use radial menu scripts, update your method signatures.
 
 ---
 
@@ -74,7 +109,7 @@ Common workflow:
 1. Open World Editor.
 2. Load the base world you want to build on, such as Arland or Everon.
 3. Create a **Sub-Scene** for your mission.
-4. Save the sub-scene under your project’s `Worlds/` folder.
+4. Save the sub-scene under your project's `Worlds/` folder.
 5. Put mission-specific entities on mission layers, not directly into vanilla layers.
 
 The TPM Tactical Conflict video follows the same overall sequence: new project, dependencies, folders, World Editor, sub-scene, Game Mode Setup, mission header configuration, then Conflict managers and military bases. Source: [Create a PvP Conflict Mission | Arma Reforger 1.3 Tutorial](https://www.youtube.com/watch?v=Zji4Jlfg7lQ).
@@ -143,7 +178,7 @@ For 1.7 Conflict, the changelog specifically notes that FIA player slots can be 
 
 ### Respawn logic
 
-The official respawn setup page states that the game mode’s `SCR_RespawnSystemComponent` needs a Spawn Logic set under Respawn System. Bohemia’s older modding update explains two key spawn logic classes:
+The official respawn setup page states that the game mode's `SCR_RespawnSystemComponent` needs a Spawn Logic set under Respawn System. Bohemia's older modding update explains two key spawn logic classes:
 
 - `SCR_AutoSpawnLogic`: automatically spawns players after assigning random or forced faction/loadout/spawn point.
 - `SCR_MenuSpawnLogic`: uses the deploy menu, which is the normal choice when players should choose faction, loadout, or spawn point.
@@ -268,7 +303,7 @@ If tasks do not appear or do not complete, check:
 
 ## 8. Conflict mission workflow
 
-Conflict is one of the most complex built-in modes. Do not treat it as “place two bases and press play.” Conflict depends on a stack of managers, base logic, factions, supplies, map descriptors, support systems, mission header options, and server-side assumptions.
+Conflict is one of the most complex built-in modes. Do not treat it as "place two bases and press play." Conflict depends on a stack of managers, base logic, factions, supplies, map descriptors, support systems, mission header options, and server-side assumptions.
 
 Practical Conflict setup sequence from official docs and public tutorial structure:
 
@@ -301,8 +336,11 @@ Because 1.7 added playable FIA and several FIA/Conflict changes, verify:
 - Rogue/renegade punishment behavior.
 - Active AI limit per faction if using many AI.
 - Behavior on Everon, Arland, and Kolguyev if the mission targets more than one terrain.
+- **Contested state behavior** (1.7.0.49): FIA can contest but not capture bases. Defenders cannot spawn on contested bases.
+- **FIA group join fixed** (1.7.0.54): The glitch that prevented joining FIA is resolved.
+- **FIA vehicle duplication fixed** (1.7.0.54): Vehicle depots no longer double FIA vehicles.
 
-Source: [1.7.0.41 changelog](https://reforger.armaplatform.com/news/changelog-may-28-2026).
+Sources: [1.7.0.41 changelog](https://reforger.armaplatform.com/news/changelog-may-28-2026), [1.7.0.49 changelog](https://reforger.armaplatform.com/news/update-june-9-2026), [1.7.0.54 changelog](https://reforger.armaplatform.com/news/update-june-24-2026).
 
 ---
 
@@ -327,7 +365,7 @@ Source: [Capture & Hold Setup](https://community.bistudio.com/wiki/Arma_Reforger
 
 ## 10. AI and navigation
 
-AI problems are often placement, navmesh, order, faction, or game-mode setup problems rather than “AI is broken.”
+AI problems are often placement, navmesh, order, faction, or game-mode setup problems rather than "AI is broken."
 
 Check:
 
@@ -340,7 +378,7 @@ Check:
 - Player/GM orders are not overriding expected behavior.
 - Server AI limits are not preventing intended spawning.
 
-For missions with heavy AI, design around server caps. The 1.7 changelog’s active AI limit per faction parameter and the official server config’s AI limit concept mean scenario authors should budget AI deliberately. Hitting the limit should be treated as a mission/server capacity issue, not something to work around by creating unpredictable partial encounters.
+For missions with heavy AI, design around server caps. The 1.7 changelog's active AI limit per faction parameter and the official server config's AI limit concept mean scenario authors should budget AI deliberately. Hitting the limit should be treated as a mission/server capacity issue, not something to work around by creating unpredictable partial encounters.
 
 Sources: [1.7.0.41 changelog](https://reforger.armaplatform.com/news/changelog-may-28-2026), [Server Config](https://community.bistudio.com/wiki/Arma_Reforger%3AServer_Config), [Startup Parameters](https://community.bistudio.com/wiki/Arma_Reforger%3AStartup_Parameters).
 
@@ -379,7 +417,7 @@ Source: [Server Config](https://community.bistudio.com/wiki/Arma_Reforger%3AServ
 
 ## 12. Addons in missions
 
-Addons are optional mission dependencies. They should be treated as part of the mission’s compatibility surface.
+Addons are optional mission dependencies. They should be treated as part of the mission's compatibility surface.
 
 Checklist:
 
@@ -390,7 +428,7 @@ Checklist:
 - For console-friendly missions, avoid unnecessary dependency chains.
 - For gameplay-critical addons, test failure modes: what happens if the prefab fails, the mod updates, or the server loads an incompatible version?
 
-The 1.7 update’s larger Xbox mod storage helps console players, but it does not remove the need to keep dependencies disciplined. Source: [1.7 Partisan Update](https://reforger.armaplatform.com/news/partisan-update).
+The 1.7 update's larger Xbox mod storage helps console players, but it does not remove the need to keep dependencies disciplined. Source: [1.7 Partisan Update](https://reforger.armaplatform.com/news/partisan-update).
 
 ---
 
@@ -409,6 +447,12 @@ The 1.7 update’s larger Xbox mod storage helps console players, but it does no
 | Published mission works locally but not on server | Missing dependency, bad scenario ID, server config mismatch | Test subscribed Workshop version on dedicated server. |
 | Conflict base logic broken | Missing manager/base config | Compare against vanilla Conflict structure and current Conflict docs. |
 | Old tutorial step not matching UI | Version drift | Verify in 1.7 Workbench and prefer official docs/current changelog. |
+| Base not capturing, just glowing red | Contested state (1.7.0.49) | Check radio connection, FIA presence, or equal faction counts. Defenders cannot spawn on contested bases. |
+| FIA faction not joinable | FIA group glitch (fixed 1.7.0.54) | Update to 1.7.0.54. If still broken, check mission header FIA slot config. |
+| FIA vehicle depot has too many vehicles | FIA vehicle duplication (fixed 1.7.0.54) | Update to 1.7.0.54. |
+| Vehicles slipping or not holding on slopes | Wheel friction/slope brake issue (fixed 1.7.0.54) | Update to 1.7.0.54. |
+| Custom capture script broken | Base capture query API changed (1.7.0.49) | Check `SCR_BaseCaptureQuery` — query system replaced with tag system. |
+| Radial menu script errors | API signature change (1.7.0.54) | Update `m_OnInputOpen` and `m_OnControllerChanged` signatures on `SCR_RadialMenuController`. |
 
 ---
 
@@ -424,6 +468,8 @@ The 1.7 update’s larger Xbox mod storage helps console players, but it does no
 | Bohemia forum co-op mission tutorial | Dense Workbench recipe for project setup, ScenarioFramework template, mission header, factions/loadouts, spawnpoints, respawn menu, briefing, hostility logic, markers, HUD, publishing. | Medium-high: community source, detailed, but originally updated around 2024 and must be checked against 1.7. |
 | Steam discussion threads | Confirms a common user expectation gap: Reforger mission creation is Workbench/world-editor driven, not Eden-like. Also repeats advice that tutorials may be outdated and that copying existing missions can help learning. | Medium: community perspective, useful for documentation gaps. |
 | Official 1.7 update/changelog | Current version-specific facts: playable FIA, Workbench upload chunking, Xbox storage expansion, active AI limit per faction CLI param, Conflict/FIA changes. | High: official. |
+| 1.7.0.49 changelog | Base contesting/capturing rework, renegade fixes, supply drop restrictions, composition faction change fix, vehicle sim tweaks, base capture query API change. | High: official. |
+| 1.7.0.54 changelog | FIA group join fix, FIA vehicle duplication fix, wheel slipping/slope brake fix, AI observer system fix, LogStats AI count fix, radial menu API change. | High: official. |
 
 ---
 
@@ -447,6 +493,8 @@ The 1.7 update’s larger Xbox mod storage helps console players, but it does no
 - Mod Publishing Process: https://community.bistudio.com/wiki/Arma_Reforger%3AMod_Publishing_Process
 - 1.7 Partisan Update: https://reforger.armaplatform.com/news/partisan-update
 - 1.7.0.41 Changelog: https://reforger.armaplatform.com/news/changelog-may-28-2026
+- 1.7.0.49 Update: https://reforger.armaplatform.com/news/update-june-9-2026
+- 1.7.0.54 Update: https://reforger.armaplatform.com/news/update-june-24-2026
 
 ### Video / transcript sources
 
@@ -471,10 +519,10 @@ The 1.7 update’s larger Xbox mod storage helps console players, but it does no
 
 ## 16. Next useful expansion targets
 
-The guide is now shaped as a practical handbook. The most valuable next passes are not “make it longer”; they are targeted expansions where exact Workbench field names and screenshots would remove guesswork:
+The guide is now shaped as a practical handbook. The most valuable next passes are not "make it longer"; they are targeted expansions where exact Workbench field names and screenshots would remove guesswork:
 
 1. Dedicated screenshots for Game Mode Setup, mission header, respawn logic, faction manager, loadout manager, spawn point map descriptor, and publishing.
 2. A verified 1.7 Conflict manager/base setup section built from direct Workbench inspection.
 3. A verified Scenario Framework task recipe: area entry task, destroy object task, move/extract task, and end mission task.
 4. A dedicated server config recipe with example JSON for a published custom scenario.
-5. A compact “first co-op mission in 30 minutes” recipe using current 1.7 Workbench names.
+5. A compact "first co-op mission in 30 minutes" recipe using current 1.7 Workbench names.
